@@ -5,6 +5,7 @@
 
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 
+#include "Components/CapsuleComponent.h"
 // Sets default values
 ACharacterInteraction::ACharacterInteraction()
 {
@@ -19,6 +20,13 @@ ACharacterInteraction::ACharacterInteraction()
 void ACharacterInteraction::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	if (GetCapsuleComponent())
+	{
+		GetCapsuleComponent()->OnComponentBeginOverlap.AddDynamic(this,&ACharacterInteraction::OnCapsuleBeginOverlap);
+		GetCapsuleComponent()->OnComponentEndOverlap.AddDynamic(this,&ACharacterInteraction::OnCapsuleEndOverlap);
+	}
+	
 }
 
 // Called every frame
@@ -26,11 +34,38 @@ void ACharacterInteraction::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
+	//if (bIsHoldingObject && PhysicsHandle)
+	//{
+	//	UpdateHandleLocation();
+	//}
+	
 	if (bIsHoldingObject && PhysicsHandle)
 	{
+		if (GetMovementBase() == PhysicsHandle->GetGrabbedComponent())
+		{
+			ReleaseObject();
+			return;
+		}
+
 		UpdateHandleLocation();
 	}
+}
 
+void ACharacterInteraction::OnCapsuleBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (OtherActor && (OtherActor != this) && TargetActorClass && OtherActor->IsA(TargetActorClass))
+	{
+		IsColliding = true;
+	}
+}
+
+void ACharacterInteraction::OnCapsuleEndOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+{
+	// When the player leaves that specific actor, reset the switch to false
+	if (OtherActor && (OtherActor != this) && TargetActorClass && OtherActor->IsA(TargetActorClass))
+	{
+		IsColliding = false;
+	}
 }
 
 // Called to bind functionality to input
@@ -48,11 +83,17 @@ void ACharacterInteraction::SetMouseSensitivity(float GrabSensitivity)
 
 void ACharacterInteraction::GrabObject()
 {
-	if (!PhysicsHandle) return;
-
-	FVector StartLocation = GetActorLocation();
+	if (!PhysicsHandle || !GetController()) return;
 	
-	FVector  ForwardVector = GetActorForwardVector();
+	FVector CameraLocation;
+	FRotator CameraRotation;
+	GetController()->GetPlayerViewPoint(CameraLocation, CameraRotation);
+	
+	FVector StartLocation = CameraLocation;
+	FVector ForwardVector = CameraRotation.Vector();
+	//FVector StartLocation = GetActorLocation();
+	
+	//FVector  ForwardVector = GetActorForwardVector();
 	
 	FVector EndLocation = StartLocation + (ForwardVector * MaxGrabDistance);
 	
@@ -83,7 +124,8 @@ void ACharacterInteraction::GrabObject()
 	{
 		UPrimitiveComponent* HitComponent = HitResult.GetComponent();
 		
-		if (HitComponent->IsSimulatingPhysics())
+		//if (HitComponent->IsSimulatingPhysics())
+		if (HitComponent->IsSimulatingPhysics() && GetMovementBase() != HitComponent)
 		{
 			bIsHoldingObject = true;
 			SetMouseSensitivity(0.5f);
@@ -114,9 +156,14 @@ void ACharacterInteraction::ReleaseObject()
 
 void ACharacterInteraction::UpdateHandleLocation()
 {
-	if (!PhysicsHandle) return;
+	if (!PhysicsHandle || !GetController()) return;
 	
-	FVector TargetHoverSpot = GetActorLocation() + (GetActorForwardVector() * HoldDistance);
+	FVector CameraLocation;
+	
+	FRotator CameraRotation;
+	GetController()->GetPlayerViewPoint(CameraLocation, CameraRotation);
+	FVector TargetHoverSpot = CameraLocation + (CameraRotation.Vector() * HoldDistance);
+	// FVector TargetHoverSpot = GetActorLocation() + (GetActorForwardVector() * HoldDistance);
 	
 	PhysicsHandle->SetTargetLocation(TargetHoverSpot);
 }

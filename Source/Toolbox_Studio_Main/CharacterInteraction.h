@@ -51,6 +51,18 @@ private: // Access specifier, this data is heavily locked down and can only be s
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "CharacterInteraction", meta = (AllowPrivateAccess = true))
 	float HoldDistance = 300.0f; // how many centimeters object is in front of player face
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "CharacterInteraction", meta = (AllowPrivateAccess = true))
+	TSubclassOf<AActor> TargetActorClass;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "CharacterInteraction", meta = (AllowPrivateAccess = true))
+	bool IsColliding = false;
+	
+	UFUNCTION()
+	void OnCapsuleBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+	UFUNCTION()
+	void OnCapsuleEndOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
+	
 	bool bIsHoldingObject = false; // declared as false because player doesn't spawn in holding things.
 	
 	void UpdateHandleLocation(); // moves physics handle spring to follow where player faces every frame.
