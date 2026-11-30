@@ -159,7 +159,6 @@ void ACharacterInteraction::UpdateHandleLocation()
 	if (!PhysicsHandle || !GetController()) return;
 	
 	FVector CameraLocation;
-	
 	FRotator CameraRotation;
 	GetController()->GetPlayerViewPoint(CameraLocation, CameraRotation);
 	FVector TargetHoverSpot = CameraLocation + (CameraRotation.Vector() * HoldDistance);
